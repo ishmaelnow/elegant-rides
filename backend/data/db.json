@@ -1,0 +1,286 @@
+{
+  "users": [
+    {
+      "id": "ilyizhlnvAndJYo3YeQ5x",
+      "email": "rider@local.dev",
+      "fullName": "Local Rider",
+      "role": "rider",
+      "createdAt": "2026-02-21T19:37:35.609Z",
+      "walletBalance": 25
+    },
+    {
+      "id": "h2_YkwNUaukDhIdzRigQz",
+      "email": "driver@local.dev",
+      "fullName": "Test Driver",
+      "role": "driver",
+      "createdAt": "2026-02-23T04:32:47.922Z"
+    },
+    {
+      "id": "cVIntlGAsRgmRO-V1ilrY",
+      "email": "koach2025@gmail.com",
+      "fullName": "ISHMAEL KOACH",
+      "role": "driver",
+      "createdAt": "2026-02-23T05:11:46.230Z"
+    },
+    {
+      "id": "QqI8LFgjSWMJV7cRD6nIk",
+      "email": "rider_test@flow.dev",
+      "fullName": "Test Rider",
+      "role": "rider",
+      "createdAt": "2026-02-23T05:14:28.742Z",
+      "walletBalance": 50
+    },
+    {
+      "id": "cu_fvyAGVrT86uJB-D1ob",
+      "email": "driver_test@flow.dev",
+      "fullName": "Test Driver",
+      "role": "driver",
+      "createdAt": "2026-02-23T05:14:31.291Z"
+    }
+  ],
+  "rides": [
+    {
+      "id": "FlpUXeqSGcYtlf2Ht8tXL",
+      "riderEmail": "rider@local.dev",
+      "riderName": "Local Rider",
+      "driverEmail": null,
+      "driverName": null,
+      "pickup": {
+        "lat": 40.7128,
+        "lng": -74.006,
+        "address": "Pickup A"
+      },
+      "destination": {
+        "lat": 40.7228,
+        "lng": -74.016,
+        "address": "Dest B"
+      },
+      "status": "cancelled",
+      "estimatedFare": 12.5,
+      "finalFare": null,
+      "distanceKm": 3.2,
+      "durationMin": 9,
+      "paymentMethod": "card",
+      "rideType": "standard",
+      "scheduledTime": null,
+      "preferences": {},
+      "rating": null,
+      "createdAt": "2026-02-21T19:38:03.163Z",
+      "cancelledBy": "rider@local.dev",
+      "cancellationReason": "rider_request",
+      "cancellationFee": 0,
+      "cancelledAt": "2026-02-23T04:53:57.604Z"
+    },
+    {
+      "id": "918cQIyLbzqbcKcOJXG4p",
+      "riderEmail": "rider@local.dev",
+      "riderName": "Local Rider",
+      "driverEmail": "driver@local.dev",
+      "driverName": "Test Driver",
+      "pickup": {
+        "lat": 40.7128,
+        "lng": -74.006,
+        "address": "Pickup A"
+      },
+      "destination": {
+        "lat": 40.7228,
+        "lng": -74.016,
+        "address": "Dest B"
+      },
+      "status": "completed",
+      "estimatedFare": 12.5,
+      "finalFare": 14.5,
+      "distanceKm": 3.2,
+      "durationMin": 9,
+      "paymentMethod": "card",
+      "rideType": "standard",
+      "scheduledTime": null,
+      "preferences": {},
+      "rating": 5,
+      "createdAt": "2026-02-22T01:17:21.058Z",
+      "acceptedAt": "2026-02-23T04:34:14.729Z",
+      "completedAt": "2026-02-23T04:34:14.859Z",
+      "feedback": "Good",
+      "tip": 2
+    },
+    {
+      "id": "oaQOrORlyu4vkicwpGh84",
+      "riderEmail": "rider@local.dev",
+      "riderName": "Local Rider",
+      "driverEmail": null,
+      "driverName": null,
+      "pickup": {
+        "lat": 40.7128,
+        "lng": -74.006,
+        "address": "New York, NY"
+      },
+      "destination": {
+        "lat": 40.758,
+        "lng": -73.9855,
+        "address": "Times Square, NY"
+      },
+      "status": "cancelled",
+      "estimatedFare": 12.5,
+      "finalFare": null,
+      "distanceKm": 5.2,
+      "durationMin": 15,
+      "paymentMethod": "card",
+      "rideType": "standard",
+      "scheduledTime": null,
+      "preferences": {},
+      "rating": null,
+      "tip": 0,
+      "feedback": null,
+      "createdAt": "2026-02-23T05:02:23.448Z",
+      "cancelledBy": "rider@local.dev",
+      "cancellationReason": "rider_request",
+      "cancellationFee": 0,
+      "cancelledAt": "2026-02-23T05:03:16.597Z"
+    },
+    {
+      "id": "EgeD4l5wxzl7S2lsiTaev",
+      "riderEmail": "rider_test@flow.dev",
+      "riderName": "Test Rider",
+      "driverEmail": "driver_test@flow.dev",
+      "driverName": "Test Driver",
+      "pickup": {
+        "lat": 40.7128,
+        "lng": -74.006,
+        "address": "Wall Street, New York, NY"
+      },
+      "destination": {
+        "lat": 40.758,
+        "lng": -73.9855,
+        "address": "Times Square, New York, NY"
+      },
+      "status": "completed",
+      "estimatedFare": 14.5,
+      "finalFare": 17.5,
+      "distanceKm": 5.8,
+      "durationMin": 18,
+      "paymentMethod": "card",
+      "rideType": "standard",
+      "scheduledTime": null,
+      "preferences": {},
+      "rating": 5,
+      "tip": 3,
+      "feedback": "Great ride!",
+      "createdAt": "2026-02-23T05:15:09.210Z",
+      "acceptedAt": "2026-02-23T05:15:22.557Z",
+      "completedAt": "2026-02-23T05:22:22.436Z"
+    },
+    {
+      "id": "FyICtx2vSc9ia7NdywR20",
+      "riderEmail": "rider_test@flow.dev",
+      "riderName": "Test Rider",
+      "driverEmail": null,
+      "driverName": null,
+      "pickup": {
+        "lat": 40.7128,
+        "lng": -74.006,
+        "address": "Brooklyn Bridge, NY"
+      },
+      "destination": {
+        "lat": 40.7614,
+        "lng": -73.9776,
+        "address": "Central Park, NY"
+      },
+      "status": "cancelled",
+      "estimatedFare": 18,
+      "finalFare": null,
+      "distanceKm": 7.2,
+      "durationMin": 22,
+      "paymentMethod": "wallet",
+      "rideType": "comfort",
+      "scheduledTime": null,
+      "preferences": {},
+      "rating": null,
+      "tip": 0,
+      "feedback": null,
+      "createdAt": "2026-02-23T05:25:23.281Z",
+      "cancelledBy": "rider_test@flow.dev",
+      "cancellationReason": "changed_mind",
+      "cancellationFee": 0,
+      "cancelledAt": "2026-02-23T05:25:52.738Z"
+    }
+  ],
+  "drivers": [
+    {
+      "id": "u_3guBggn6j8HuiLuD9Ql",
+      "email": "driver@local.dev",
+      "fullName": "Test Driver",
+      "phone": "",
+      "isAvailable": true,
+      "vehicleType": "economy",
+      "vehicleMake": "Toyota",
+      "vehicleModel": "Camry",
+      "vehicleYear": null,
+      "licensePlate": "ABC123",
+      "rating": 5,
+      "totalRides": 1,
+      "currentLat": null,
+      "currentLng": null,
+      "bankAccount": null,
+      "preferredNavApp": "google",
+      "alertSettings": {
+        "soundEnabled": true,
+        "vibrationEnabled": true,
+        "minFare": 0,
+        "maxPickupDistanceKm": 15,
+        "priorityRideTypes": [],
+        "surgeNotifications": true,
+        "highDemandNotifications": true
+      },
+      "createdAt": "2026-02-23T04:32:47.969Z"
+    },
+    {
+      "id": "JcLbA9rEL_BVxIrfB2Sup",
+      "email": "driver_test@flow.dev",
+      "fullName": "Test Driver",
+      "phone": "555-1234",
+      "isAvailable": true,
+      "vehicleType": "comfort",
+      "vehicleMake": "Toyota",
+      "vehicleModel": "Camry",
+      "vehicleYear": 2022,
+      "licensePlate": "ABC-123",
+      "rating": 5,
+      "totalRides": 1,
+      "currentLat": null,
+      "currentLng": null,
+      "bankAccount": null,
+      "preferredNavApp": "google",
+      "alertSettings": {
+        "soundEnabled": true,
+        "vibrationEnabled": true,
+        "minFare": 0,
+        "maxPickupDistanceKm": 15,
+        "priorityRideTypes": [],
+        "surgeNotifications": true,
+        "highDemandNotifications": true
+      },
+      "createdAt": "2026-02-23T05:14:34.988Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "JHeNZ6awWyaxT0RaIFvrc",
+      "userEmail": "rider@local.dev",
+      "type": "credit",
+      "amount": 25,
+      "description": "Funds added",
+      "status": "completed",
+      "createdAt": "2026-02-23T04:32:47.888Z"
+    },
+    {
+      "id": "5UXq3R20r6ZenF4GiYgiP",
+      "userEmail": "rider_test@flow.dev",
+      "type": "credit",
+      "amount": 50,
+      "description": "Funds added",
+      "status": "completed",
+      "createdAt": "2026-02-23T05:23:21.689Z"
+    }
+  ],
+  "notifications": []
+}

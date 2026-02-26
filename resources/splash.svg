@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2732 2732">
+  <!-- Background -->
+  <rect width="2732" height="2732" fill="#111827"/>
+
+  <!-- Centered logo -->
+  <g transform="translate(866, 916)">
+    <rect width="1000" height="1000" rx="200" fill="white" opacity="0.08"/>
+
+    <!-- Car body -->
+    <path d="M100 580 L140 440 Q160 380 220 380 L780 380 Q840 380 860 440 L900 580 L910 630 Q910 660 880 660 L120 660 Q90 660 90 630 Z" fill="white"/>
+    <!-- Windows -->
+    <path d="M230 490 L340 490 L326 380 L230 380 Z" fill="#3b82f6" opacity="0.8"/>
+    <path d="M360 490 L500 490 L500 380 L360 380 Z" fill="#3b82f6" opacity="0.8"/>
+    <path d="M520 490 L770 490 L770 380 L534 380 Z" fill="#3b82f6" opacity="0.8"/>
+    <!-- Wheels -->
+    <circle cx="240" cy="660" r="72" fill="#374151" stroke="white" stroke-width="16"/>
+    <circle cx="760" cy="660" r="72" fill="#374151" stroke="white" stroke-width="16"/>
+    <circle cx="240" cy="660" r="28" fill="white"/>
+    <circle cx="760" cy="660" r="28" fill="white"/>
+    <!-- Headlights -->
+    <rect x="90" y="578" width="60" height="28" rx="8" fill="#fbbf24"/>
+    <rect x="850" y="578" width="60" height="28" rx="8" fill="#fbbf24"/>
+  </g>
+
+  <!-- App name -->
+  <text x="1366" y="2000" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="120" font-weight="700" fill="white" letter-spacing="4">RideFlow</text>
+  <text x="1366" y="2100" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="56" font-weight="400" fill="white" opacity="0.5">Book a ride, anywhere</text>
+</svg>

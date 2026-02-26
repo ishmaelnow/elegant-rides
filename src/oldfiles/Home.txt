@@ -1,0 +1,486 @@
+import React, { useState, useEffect } from "react";
+import { base44 } from "@/api/base44Client";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence } from "framer-motion";
+import { calculateSurgeMultiplier } from "../components/utils/surgeCalculator";
+import { calculateCancellationFee } from "../components/utils/cancellationCalculator";
+import { calculateLoyaltyPoints, calculateLoyaltyTier } from "../components/utils/loyaltyCalculator";
+import { useDriverLocation } from "../hooks/useDriverLocation";
+import { createNotification } from "../lib/notifications";
+import LiveMap from "../components/map/LiveMap";
+import { generateSurgeZones } from "../components/map/SurgeZones";
+import BookingPanel from "../components/ride/BookingPanel";
+import RideStatusCard from "../components/ride/RideStatusCard";
+import RatingModal from "../components/ride/RatingModal";
+import ChatPanel from "../components/chat/ChatPanel";
+import CancellationModal from "../components/ride/CancellationModal";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Car } from "lucide-react";
+
+export default function Home() {
+  const [showChat, setShowChat] = useState(false);
+  const [showRating, setShowRating] = useState(false);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [surgeZones, setSurgeZones] = useState([]);
+  const [showDriverInvite, setShowDriverInvite] = useState(false);
+  const [driverEmail, setDriverEmail] = useState("");
+  const queryClient = useQueryClient();
+
+  const { data: user } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => base44.auth.me(),
+  });
+
+  const { data: riderProfiles = [] } = useQuery({
+    queryKey: ["rider-profile", user?.email],
+    queryFn: () => base44.entities.RiderProfile.filter({ email: user?.email }, "-created_date", 1),
+    enabled: !!user?.email,
+  });
+
+  const riderProfile = riderProfiles[0];
+
+  // Active ride
+  const { data: activeRides = [] } = useQuery({
+    queryKey: ["active-ride", user?.email],
+    queryFn: () =>
+      base44.entities.Ride.filter(
+        { rider_email: user?.email, status: "requested" },
+        "-created_date",
+        1
+      ).then(async (requested) => {
+        if (requested.length > 0) return requested;
+        const assigned = await base44.entities.Ride.filter(
+          { rider_email: user?.email, status: "assigned" },
+          "-created_date",
+          1
+        );
+        if (assigned.length > 0) return assigned;
+        const arriving = await base44.entities.Ride.filter(
+          { rider_email: user?.email, status: "arriving" },
+          "-created_date",
+          1
+        );
+        if (arriving.length > 0) return arriving;
+        const inProgress = await base44.entities.Ride.filter(
+          { rider_email: user?.email, status: "in_progress" },
+          "-created_date",
+          1
+        );
+        if (inProgress.length > 0) return inProgress;
+        const completed = await base44.entities.Ride.filter(
+          { rider_email: user?.email, status: "completed" },
+          "-created_date",
+          1
+        );
+        return completed.filter((r) => !r.rating);
+      }),
+    enabled: !!user?.email,
+  });
+
+  const activeRide = activeRides[0] || null;
+
+  // Real-time subscription for ride updates with notifications
+  useEffect(() => {
+    if (!user?.email) return;
+
+    const unsubscribe = base44.entities.Ride.subscribe((event) => {
+      // Only handle rides for current user
+      if (event.data?.rider_email === user.email) {
+        queryClient.invalidateQueries({ queryKey: ["active-ride"] });
+
+        // Push notifications for ride status changes
+        if (event.type === 'update' && event.data && event.old_data) {
+          const oldStatus = event.old_data.status;
+          const newStatus = event.data.status;
+
+          if (oldStatus === 'requested' && newStatus === 'assigned') {
+            toast.success(`Driver ${event.data.driver_name} accepted your ride!`, {
+              description: "Your driver is on the way to pick you up",
+              duration: 5000,
+            });
+          } else if (oldStatus === 'assigned' && newStatus === 'arriving') {
+            toast.info("Driver is arriving soon!", {
+              description: "Your driver is almost at your pickup location",
+              duration: 5000,
+            });
+          } else if (oldStatus === 'arriving' && newStatus === 'in_progress') {
+            toast.info("Ride started", {
+              description: "You're on your way to your destination",
+              duration: 4000,
+            });
+          } else if (newStatus === 'completed') {
+            toast.success("Ride completed!", {
+              description: "Hope you had a great trip",
+              duration: 5000,
+            });
+          } else if (newStatus === 'cancelled') {
+            toast.error("Ride cancelled", {
+              description: "Your ride has been cancelled",
+              duration: 5000,
+            });
+          }
+        }
+      }
+    });
+
+    return unsubscribe;
+  }, [user?.email, queryClient]);
+
+  // Calculate surge pricing
+  const { data: pendingRides = [] } = useQuery({
+    queryKey: ["pending-rides"],
+    queryFn: () => base44.entities.Ride.filter({ status: "requested" }),
+  });
+
+  const { data: availableDrivers = [] } = useQuery({
+    queryKey: ["available-drivers"],
+    queryFn: () => base44.entities.DriverProfile.filter({ is_available: true }),
+  });
+
+  // Real-time subscriptions for surge pricing
+  useEffect(() => {
+    const unsubscribeRides = base44.entities.Ride.subscribe(() => {
+      queryClient.invalidateQueries({ queryKey: ["pending-rides"] });
+    });
+
+    const unsubscribeDrivers = base44.entities.DriverProfile.subscribe(() => {
+      queryClient.invalidateQueries({ queryKey: ["available-drivers"] });
+    });
+
+    return () => {
+      unsubscribeRides();
+      unsubscribeDrivers();
+    };
+  }, [queryClient]);
+
+  const surgeMultiplier = calculateSurgeMultiplier(pendingRides.length, availableDrivers.length);
+
+  // Map data for surge zones
+  const mapPickup = activeRide
+    ? { lat: activeRide.pickup_lat, lng: activeRide.pickup_lng, address: activeRide.pickup_address }
+    : null;
+  const mapDest = activeRide
+    ? { lat: activeRide.destination_lat, lng: activeRide.destination_lng, address: activeRide.destination_address }
+    : null;
+
+  // Generate surge zones
+  useEffect(() => {
+    const mapCenter = mapPickup ? [mapPickup.lat, mapPickup.lng] : [40.7128, -74.006];
+    const zones = generateSurgeZones(mapCenter, pendingRides.length, availableDrivers.length);
+    setSurgeZones(zones);
+    
+    // Update zones periodically
+    const interval = setInterval(() => {
+      const updatedZones = generateSurgeZones(mapCenter, pendingRides.length, availableDrivers.length);
+      setSurgeZones(updatedZones);
+    }, 15000); // Update every 15 seconds
+    
+    return () => clearInterval(interval);
+  }, [mapPickup, pendingRides.length, availableDrivers.length]);
+
+  // Show surge change notifications
+  const prevSurge = React.useRef(surgeMultiplier);
+  useEffect(() => {
+    if (prevSurge.current !== surgeMultiplier && surgeMultiplier > 1.0 && surgeMultiplier > prevSurge.current) {
+      toast.info(`Surge pricing increased to ${surgeMultiplier.toFixed(1)}x`, {
+        description: "Fares are higher due to increased demand",
+        duration: 4000,
+      });
+    }
+    prevSurge.current = surgeMultiplier;
+  }, [surgeMultiplier]);
+
+  // Get driver profile
+  const { data: driverProfile } = useQuery({
+    queryKey: ["driver-profile", activeRide?.driver_email],
+    queryFn: () =>
+      base44.entities.DriverProfile.filter({ email: activeRide.driver_email }, "-created_date", 1).then(
+        (d) => d[0]
+      ),
+    enabled: !!activeRide?.driver_email,
+  });
+
+  // Simulate driver position
+  const driverLocation = useDriverLocation(activeRide);
+
+  // Book ride with AI matching
+  const bookRide = useMutation({
+    mutationFn: async (data) => {
+      const ride = await base44.entities.Ride.create({
+        rider_email: user.email,
+        rider_name: user.full_name,
+        pickup_address: data.pickup.address,
+        pickup_lat: data.pickup.lat,
+        pickup_lng: data.pickup.lng,
+        destination_address: data.destination.address,
+        destination_lat: data.destination.lat,
+        destination_lng: data.destination.lng,
+        ride_type: data.rideType,
+        payment_method: data.payment,
+        estimated_fare: data.estimatedFare,
+        distance_km: data.distanceKm,
+        duration_min: data.estimatedDuration,
+        status: data.scheduledTime ? "scheduled" : "requested",
+        scheduled_time: data.scheduledTime?.toISOString(),
+        is_scheduled: !!data.scheduledTime,
+        rider_preferences: data.preferences,
+        notes: data.surgeMultiplier > 1 ? `Surge ${data.surgeMultiplier}x applied` : null,
+      });
+
+      // Trigger AI-based ride matching
+      try {
+        await base44.functions.invoke('matchRideAI', { ride_id: ride.id });
+      } catch (error) {
+        console.log('AI matching fallback to manual');
+      }
+
+      // Award loyalty points (1 point per dollar spent)
+      if (riderProfile) {
+        const { newPoints } = calculateLoyaltyPoints(riderProfile.loyalty_points, data.estimatedFare);
+        const newTier = calculateLoyaltyTier(newPoints, riderProfile.loyalty_tier || "bronze");
+
+        await base44.entities.RiderProfile.update(riderProfile.id, {
+          loyalty_points: newPoints,
+          loyalty_tier: newTier,
+        });
+      }
+
+      // Create notification
+      await createNotification({
+        user_email: user.email,
+        title: "Ride Requested",
+        message: data.surgeMultiplier > 1
+          ? `Looking for a ${data.rideType} ride (${data.surgeMultiplier}x surge pricing active)`
+          : `Looking for a ${data.rideType} ride to ${data.destination.address}`,
+        type: "ride_update",
+        ride_id: ride.id,
+      });
+
+      return ride;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["active-ride"] });
+    },
+  });
+
+  // Cancel ride
+  const cancelRide = useMutation({
+    mutationFn: async () => {
+      const fee = calculateCancellationFee(activeRide, "rider");
+      
+      await base44.entities.Ride.update(activeRide.id, {
+        status: "cancelled",
+        cancelled_by: user.email,
+        cancellation_reason: "Cancelled by rider",
+        cancellation_fee: fee,
+      });
+
+      // Create payment record for cancellation fee if applicable
+      if (fee > 0) {
+        await base44.entities.Payment.create({
+          ride_id: activeRide.id,
+          payer_email: user.email,
+          amount: fee,
+          method: activeRide.payment_method || "card",
+          status: "completed",
+        });
+      }
+
+      await createNotification({
+        user_email: user.email,
+        title: "Ride Cancelled",
+        message: fee > 0
+          ? `Your ride has been cancelled. A cancellation fee of $${fee.toFixed(2)} has been charged.`
+          : "Your ride has been cancelled",
+        type: "ride_update",
+        ride_id: activeRide.id,
+      });
+
+      // Notify driver if assigned
+      if (activeRide.driver_email) {
+        await createNotification({
+          user_email: activeRide.driver_email,
+          title: "Ride Cancelled by Rider",
+          message: `${activeRide.rider_name} cancelled the ride`,
+          type: "ride_update",
+          ride_id: activeRide.id,
+        });
+      }
+
+      setShowCancelModal(false);
+      toast.success(fee > 0 ? `Ride cancelled. Fee: $${fee.toFixed(2)}` : "Ride cancelled");
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["active-ride"] }),
+  });
+
+  // Rate ride
+  const rateRide = useMutation({
+    mutationFn: async ({ rating, tip, feedback }) => {
+      await base44.entities.Ride.update(activeRide.id, {
+        rating,
+        final_fare: (activeRide.estimated_fare || 0) + tip,
+      });
+      await base44.entities.Payment.create({
+        ride_id: activeRide.id,
+        payer_email: user.email,
+        amount: (activeRide.estimated_fare || 0) + tip,
+        method: activeRide.payment_method || "card",
+        status: "completed",
+        tip_amount: tip,
+      });
+      await createNotification({
+        user_email: user.email,
+        title: "Payment Complete",
+        message: `$${((activeRide.estimated_fare || 0) + tip).toFixed(2)} charged for your ride`,
+        type: "payment",
+        ride_id: activeRide.id,
+      });
+    },
+    onSuccess: () => {
+      setShowRating(false);
+      queryClient.invalidateQueries({ queryKey: ["active-ride"] });
+    },
+  });
+
+  // Invite driver
+  const inviteDriver = useMutation({
+    mutationFn: async (email) => {
+      await base44.users.inviteUser(email, "driver");
+    },
+    onSuccess: () => {
+      toast.success("Driver invitation sent!");
+      setDriverEmail("");
+      setShowDriverInvite(false);
+    },
+  });
+
+  const route =
+    mapPickup && mapDest
+      ? [
+          [mapPickup.lat, mapPickup.lng],
+          [mapPickup.lat + (mapDest.lat - mapPickup.lat) * 0.3, mapPickup.lng + (mapDest.lng - mapPickup.lng) * 0.5 + 0.003],
+          [mapPickup.lat + (mapDest.lat - mapPickup.lat) * 0.7, mapPickup.lng + (mapDest.lng - mapPickup.lng) * 0.5 - 0.002],
+          [mapDest.lat, mapDest.lng],
+        ]
+      : null;
+
+  if (!user) return null;
+
+  return (
+    <div className="h-screen w-full flex flex-col relative overflow-hidden bg-gray-100">
+      {/* Invite Driver Button */}
+      <div className="absolute top-4 right-4 z-50">
+        <Button
+          onClick={() => setShowDriverInvite(!showDriverInvite)}
+          className="bg-gray-900 hover:bg-gray-800"
+        >
+          <Car className="w-4 h-4 mr-2" />
+          Invite Driver
+        </Button>
+      </div>
+
+      {/* Driver Invite Panel */}
+      {showDriverInvite && (
+        <div className="absolute top-20 right-4 z-50 bg-white rounded-2xl shadow-lg p-4 w-80">
+          <h3 className="font-semibold mb-3">Invite Driver Account</h3>
+          <Input
+            type="email"
+            placeholder="Driver email"
+            value={driverEmail}
+            onChange={(e) => setDriverEmail(e.target.value)}
+            className="mb-3"
+          />
+          <div className="flex gap-2">
+            <Button
+              onClick={() => inviteDriver.mutate(driverEmail)}
+              disabled={!driverEmail || inviteDriver.isPending}
+              className="flex-1"
+            >
+              {inviteDriver.isPending ? "Sending..." : "Send Invite"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setShowDriverInvite(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Map */}
+      <div className="absolute inset-0 z-0">
+        <LiveMap
+          className="h-full w-full"
+          center={[40.7128, -74.006]}
+          zoom={13}
+          pickup={mapPickup}
+          destination={mapDest}
+          driverLocation={driverLocation}
+          route={route}
+        />
+      </div>
+
+      {/* Bottom Panel - Always Visible */}
+      <div className="absolute bottom-0 left-0 right-0 z-50 pb-16 md:pb-0">
+        <AnimatePresence mode="wait">
+          {activeRide && activeRide.status !== "cancelled" ? (
+            <RideStatusCard
+              key="status"
+              ride={activeRide}
+              driver={driverProfile}
+              onMessage={() => setShowChat(true)}
+              onCancel={() => setShowCancelModal(true)}
+              onRate={() => setShowRating(true)}
+            />
+          ) : (
+            <BookingPanel
+              key="booking"
+              onBook={(data) => bookRide.mutate(data)}
+              isBooking={bookRide.isPending}
+              surgeMultiplier={surgeMultiplier}
+              riderPreferences={{
+                temperature: riderProfile?.preferred_temperature,
+                music: riderProfile?.preferred_music,
+                conversation: riderProfile?.preferred_conversation,
+              }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Chat Panel */}
+      <AnimatePresence>
+        {showChat && activeRide && (
+          <ChatPanel
+            rideId={activeRide.id}
+            otherUserName={activeRide.driver_name}
+            onClose={() => setShowChat(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Cancellation Modal */}
+      {showCancelModal && activeRide && (
+        <CancellationModal
+          ride={activeRide}
+          onCancel={() => cancelRide.mutate()}
+          onClose={() => setShowCancelModal(false)}
+          isProcessing={cancelRide.isPending}
+        />
+      )}
+
+      {/* Rating Modal */}
+      {showRating && activeRide && (
+        <RatingModal
+          ride={activeRide}
+          driver={driverProfile}
+          onSubmit={(data) => rateRide.mutate(data)}
+          onClose={() => setShowRating(false)}
+        />
+      )}
+    </div>
+  );
+}

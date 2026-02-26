@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Background -->
+  <rect width="1024" height="1024" rx="200" fill="#111827"/>
+
+  <!-- Car body -->
+  <path d="M140 640 L200 440 Q230 360 320 360 L704 360 Q794 360 824 440 L884 640 L900 710 Q900 760 850 760 L174 760 Q124 760 124 710 Z" fill="white"/>
+
+  <!-- Windows -->
+  <path d="M318 560 L452 560 L432 360 L318 360 Z" fill="#3b82f6" opacity="0.8"/>
+  <path d="M472 560 L552 560 L552 360 L472 360 Z" fill="#3b82f6" opacity="0.8"/>
+  <path d="M572 560 L706 560 L706 360 L592 360 Z" fill="#3b82f6" opacity="0.8"/>
+
+  <!-- Wheels -->
+  <circle cx="300" cy="760" r="90" fill="#374151" stroke="white" stroke-width="20"/>
+  <circle cx="724" cy="760" r="90" fill="#374151" stroke="white" stroke-width="20"/>
+  <circle cx="300" cy="760" r="36" fill="white"/>
+  <circle cx="724" cy="760" r="36" fill="white"/>
+
+  <!-- Headlights -->
+  <rect x="124" y="640" width="80" height="40" rx="12" fill="#fbbf24"/>
+  <rect x="820" y="640" width="80" height="40" rx="12" fill="#fbbf24"/>
+
+  <!-- Door line -->
+  <line x1="512" y1="560" x2="512" y2="760" stroke="#e5e7eb" stroke-width="6"/>
+</svg>
